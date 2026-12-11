@@ -1,0 +1,72 @@
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import rateLimit from "express-rate-limit";
+import morgan from "morgan";
+
+import authRoutes from "./routes/authRoutes.js";
+import qrRoutes from "./routes/qrRoutes.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
+import redirectRoutes from "./routes/redirectRoutes.js";
+import { notFoundHandler, errorHandler } from "./middleware/errorMiddleware.js";
+
+export function createApp() {
+  const app = express();
+  app.set("trust proxy", 1);
+
+  app.use(helmet());
+
+  const allowedOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("CORS policy: origin not allowed."));
+      },
+      credentials: true
+    })
+  );
+
+  if (process.env.NODE_ENV !== "test") {
+    app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+  }
+
+  app.use(express.json({ limit: "64kb" }));
+  app.use(cookieParser());
+
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => process.env.NODE_ENV === "test"
+  });
+  app.use("/api", apiLimiter);
+
+  app.get("/health", (_req, res) => {
+    res.status(200).json({
+      status: "ok",
+      service: "madhav-medical-qr-backend",
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  app.use("/qr", redirectRoutes);
+  app.use("/api/auth", authRoutes);
+  app.use("/api/qr", qrRoutes);
+  app.use("/api/analytics", analyticsRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+export default createApp;
