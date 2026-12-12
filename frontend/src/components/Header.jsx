@@ -96,6 +96,9 @@ export default function Header() {
       </header>
 
       <div className={`drawer-backdrop ${open ? "on" : ""}`} onClick={() => setOpen(false)} />
+      <button className="fab-menu" onClick={() => setOpen(true)} aria-label="Open menu" aria-hidden={open} tabIndex={open ? -1 : 0}>
+        <Menu />
+      </button>
       <aside className={`drawer ${open ? "on" : ""}`} aria-hidden={!open} aria-label="Mobile menu">
         <div className="drawer-head">
           <Brand onClick={() => setOpen(false)} />
