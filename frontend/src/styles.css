@@ -5078,8 +5078,125 @@ textarea {
 }
 .header.nav-hidden { transform: translateY(-100%); }
 
+/* Mobile: scroll karne pe sirf mobile-top-nav strip hide ho,
+   header (hamburger + logo) hamesha dikhta rahe */
+@media (max-width: 1024px) {
+  .header.nav-hidden { transform: none; }
+  .header.nav-hidden .mobile-top-nav { transform: translateY(-100%); opacity: 0; pointer-events: none; height: 0; padding: 0; overflow: hidden; }
+  .mobile-top-nav { transition: transform 0.35s var(--ease), opacity 0.3s, height 0.3s, padding 0.3s; }
+}
+
 /* 2. Hamburger LEFT of logo — order pushes it before Brand */
-.mobile-toggle { order: -1; }
+
+/* 2. Responsive header fix */
+@media (max-width: 1024px) {
+  .nav-wrap {
+    width: 100%;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .mobile-toggle {
+    order: -1;
+    display: grid;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin-left: 0;
+  }
+
+  .brand {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    gap: 8px;
+  }
+
+  .brand .logo-mark {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .brand-title {
+    min-width: 0;
+    max-width: 100%;
+    gap: 3px;
+    font-size: clamp(14px, 3.5vw, 18px);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .brand-title > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-actions {
+    order: 1;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-wrap {
+    height: 66px;
+    padding-inline: 12px;
+    gap: 9px;
+  }
+
+  .header.scrolled .nav-wrap {
+    height: 58px;
+  }
+
+  .mobile-toggle {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .brand-title {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+
+  .brand-sub {
+    font-size: 9px;
+    letter-spacing: 0;
+    padding: 2px 5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .nav-wrap {
+    padding-inline: 8px;
+    gap: 7px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .brand-title {
+    font-size: 14px;
+  }
+}
+
 
 /* 3. Remove bottom-left fab button */
 .fab-menu { display: none !important; }
