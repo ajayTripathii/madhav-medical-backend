@@ -3,6 +3,7 @@ import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { Phone } from "lucide-react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import MobileBottomNav from "./components/MobileBottomNav";
 import Loader from "./components/Loader";
 import { StoreStatusProvider } from "./components/StoreStatus";
 import Home from "./pages/Home";
@@ -66,6 +67,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <MobileBottomNav />
       <div className="floating-dock" aria-label="Quick actions">
         <button
           type="button"
