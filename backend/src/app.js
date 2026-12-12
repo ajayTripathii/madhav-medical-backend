@@ -18,28 +18,46 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
   const app = express();
+
   app.set("trust proxy", 1);
 
-  app.use(helmet({
-    contentSecurityPolicy: false
-  }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
 
+  // Explicit frontend origins allowed to access this backend.
   const allowedOrigins = (process.env.CORS_ORIGINS || "")
     .split(",")
-    .map((o) => o.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error(`CORS: origin not allowed — ${origin}`));
-      },
-      credentials: true
-    })
-  );
+  const corsOptions = {
+    origin(origin, callback) {
+      // Allow requests without Origin (server-to-server, health checks).
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.error(`[CORS BLOCKED] Origin: ${origin}`);
+
+      return callback(new Error(`CORS: origin not allowed — ${origin}`));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+    optionsSuccessStatus: 204,
+  };
+
+  app.use(cors(corsOptions));
+
+  // Explicit preflight handling.
+  app.options(/.*/, cors(corsOptions));
 
   if (process.env.NODE_ENV !== "test") {
     app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
@@ -53,49 +71,47 @@ export function createApp() {
     max: 300,
     standardHeaders: true,
     legacyHeaders: false,
-    skip: () => process.env.NODE_ENV === "test"
+    skip: () => process.env.NODE_ENV === "test",
   });
+
   app.use("/api", apiLimiter);
 
-  // Root route — confirms the backend is reachable (useful for Render health checks and manual verification)
+  // Backend root.
   app.get("/", (_req, res) => {
     res.status(200).json({
       success: true,
       message: "Madhav Medical QR Backend is running",
-      status: "active"
+      status: "active",
     });
   });
 
-  // Health endpoint — includes database readiness without exposing credentials or internals
+  // Health check.
   app.get("/health", (_req, res) => {
-    const dbState = mongoose.connection.readyState;
-    // 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
-    const dbReady = dbState === 1;
-    const statusCode = dbReady ? 200 : 503;
-    res.status(statusCode).json({
+    const dbReady = mongoose.connection.readyState === 1;
+
+    res.status(dbReady ? 200 : 503).json({
       status: dbReady ? "ok" : "degraded",
       service: "madhav-medical-qr-backend",
       database: dbReady ? "connected" : "unavailable",
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   });
 
-
+  // Public QR redirect.
   app.use("/qr", redirectRoutes);
+
+  // API routes.
   app.use("/api/auth", authRoutes);
   app.use("/api/qr", qrRoutes);
   app.use("/api/analytics", analyticsRoutes);
 
-  // Serve admin panel at /admin — built from admin/vite.config.js into backend/admin-dist
+  // Admin panel static files.
   const adminDist = join(__dirname, "../admin-dist");
 
-  // Redirect /admin → /admin/ so relative asset paths work
-  app.get("/admin", (_req, res) => res.redirect(301, "/admin/"));
+  app.use("/admin", express.static(adminDist));
 
-  app.use("/admin", express.static(adminDist, { index: "index.html" }));
-
-  // SPA fallback — /admin/login, /admin/dashboard etc all serve index.html
-  app.get("/admin/*", (_req, res) => {
+  // Express 5 SPA fallback.
+  app.get("/admin/*splat", (_req, res) => {
     res.sendFile(join(adminDist, "index.html"));
   });
 
