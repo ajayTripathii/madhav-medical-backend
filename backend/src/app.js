@@ -5,12 +5,16 @@ import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import morgan from "morgan";
 import mongoose from "mongoose";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 
 import authRoutes from "./routes/authRoutes.js";
 import qrRoutes from "./routes/qrRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import redirectRoutes from "./routes/redirectRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorMiddleware.js";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
   const app = express();
@@ -79,6 +83,14 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/qr", qrRoutes);
   app.use("/api/analytics", analyticsRoutes);
+
+  // Serve admin panel at /admin — built from admin/vite.config.js into backend/admin-dist
+  const adminDist = join(__dirname, "../../admin-dist");
+  app.use("/admin", express.static(adminDist));
+  // SPA fallback — all /admin/* routes serve index.html
+  app.get("/admin/*", (_req, res) => {
+    res.sendFile(join(adminDist, "index.html"));
+  });
 
   app.use(notFoundHandler);
   app.use(errorHandler);

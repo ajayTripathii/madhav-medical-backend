@@ -1,19 +1,23 @@
-node_modules/
-.env
-.env.*
-!.env.example# Dependencies
+# Dependencies
 **/node_modules/
-# Build output
+
+# Build output — keep admin-dist (backend serves it in production)
 **/dist/
 **/.next/
+# Exception: admin build output goes into backend/admin-dist and must be committed
+!backend/admin-dist/
+!backend/admin-dist/**
+
 # Environment secrets
 **/.env
 **/.env.*
 !**/.env.example
 !**/.env.sample
+
 # Logs
 *.log
 npm-debug.log*
+
 # OS files
 .DS_Store
 Thumbs.db
