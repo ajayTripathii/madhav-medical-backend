@@ -21,19 +21,33 @@ export const stockLink = (cat) => `/weekly-stock?category=${encodeURIComponent(c
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [dd, setDd] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
   const ddRef = useRef(null);
+  const lastY = useRef(0);
   useLockScroll(open);
   useEscape(() => { setOpen(false); setDd(false); }, open || dd);
 
   useEffect(() => { setOpen(false); setDd(false); }, [pathname]);
+
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 24);
+    const fn = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      // Hide header when scrolling down past 80px; show when scrolling up
+      if (y > 80) {
+        setHidden(y > lastY.current);
+      } else {
+        setHidden(false);
+      }
+      lastY.current = y;
+    };
     fn();
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
+
   useEffect(() => {
     if (!dd) return;
     const fn = (e) => { if (ddRef.current && !ddRef.current.contains(e.target)) setDd(false); };
@@ -57,8 +71,10 @@ export default function Header() {
         </div>
       </div>
 
-      <header className={`header ${scrolled ? "scrolled" : ""}`}>
+      <header className={`header ${scrolled ? "scrolled" : ""} ${hidden ? "nav-hidden" : ""}`}>
         <div className="container nav-wrap">
+          {/* Hamburger — LEFT of logo, visible on mobile */}
+          <button className="mobile-toggle" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu /></button>
           <Brand />
           <nav className="nav-links" aria-label="Primary">
             {nav.map(([to, label]) =>
@@ -85,9 +101,9 @@ export default function Header() {
                 <b>Call Store</b>
               </span>
             </a>
-            <button className="mobile-toggle" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu /></button>
           </div>
         </div>
+        {/* Mobile quick-nav strip — shown below header on mobile */}
         <nav className="mobile-top-nav" aria-label="Quick navigation">
           {nav.map(([to, label, Icon]) => (
             <NavLink key={to} to={to} end={to === "/"}><Icon size={14} /><span>{label}</span></NavLink>
@@ -96,9 +112,6 @@ export default function Header() {
       </header>
 
       <div className={`drawer-backdrop ${open ? "on" : ""}`} onClick={() => setOpen(false)} />
-      <button className="fab-menu" onClick={() => setOpen(true)} aria-label="Open menu" aria-hidden={open} tabIndex={open ? -1 : 0}>
-        <Menu />
-      </button>
       <aside className={`drawer ${open ? "on" : ""}`} aria-hidden={!open} aria-label="Mobile menu">
         <div className="drawer-head">
           <Brand onClick={() => setOpen(false)} />
