@@ -85,10 +85,10 @@ export function createApp() {
   app.use("/api/analytics", analyticsRoutes);
 
   // Serve admin panel at /admin — built from admin/vite.config.js into backend/admin-dist
-  const adminDist = join(__dirname, "../../admin-dist");
+  const adminDist = join(__dirname, "../admin-dist");
   app.use("/admin", express.static(adminDist));
   // SPA fallback — all /admin/* routes serve index.html
-  app.get("/admin/*", (_req, res) => {
+  app.get("/admin/*splat", (_req, res) => {
     res.sendFile(join(adminDist, "index.html"));
   });
 
