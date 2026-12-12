@@ -20,7 +20,9 @@ export function createApp() {
   const app = express();
   app.set("trust proxy", 1);
 
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: false
+  }));
 
   const allowedOrigins = (process.env.CORS_ORIGINS || "")
     .split(",")
@@ -86,9 +88,14 @@ export function createApp() {
 
   // Serve admin panel at /admin — built from admin/vite.config.js into backend/admin-dist
   const adminDist = join(__dirname, "../admin-dist");
-  app.use("/admin", express.static(adminDist));
-  // SPA fallback — all /admin/* routes serve index.html
-  app.get("/admin/*splat", (_req, res) => {
+
+  // Redirect /admin → /admin/ so relative asset paths work
+  app.get("/admin", (_req, res) => res.redirect(301, "/admin/"));
+
+  app.use("/admin", express.static(adminDist, { index: "index.html" }));
+
+  // SPA fallback — /admin/login, /admin/dashboard etc all serve index.html
+  app.get("/admin/*", (_req, res) => {
     res.sendFile(join(adminDist, "index.html"));
   });
 
