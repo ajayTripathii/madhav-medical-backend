@@ -43,8 +43,10 @@ export function HeroSlider() {
             </div>
             <div className="hero-visual">
               <div className="hero-arch"><SmartImg src={s.image} alt={s.alt} label={s.pill} eager={i === 0} position="center 15%" /></div>
-              <div className="hero-card hc-top"><span><HeartPulse /></span><div><b>{s.pill}</b><small>Here for your everyday health</small></div></div>
-              <div className="hero-card hc-bottom"><span><BadgeCheck /></span><div><b>Registered pharmacists</b><small>Guidance you can rely on</small></div></div>
+              <div className="hero-cards">
+                <div className="hero-card hc-top"><span><HeartPulse /></span><div><b>{s.pill}</b><small>Here for your everyday health</small></div></div>
+                <div className="hero-card hc-bottom"><span><BadgeCheck /></span><div><b>Registered pharmacists</b><small>Guidance you can rely on</small></div></div>
+              </div>
             </div>
           </div>
         ))}

@@ -165,10 +165,22 @@ after(async () => {
 });
 
 describe("Dynamic QR Code Management System", () => {
-  it("1. Health check endpoint responds 200", async () => {
-    const res = await agent.get("/health");
+  it("1a. Root GET / returns service identity", async () => {
+    const res = await agent.get("/");
     assert.equal(res.status, 200);
-    assert.equal(res.body.status, "ok");
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.message, "Madhav Medical QR Backend is running");
+    assert.equal(res.body.status, "active");
+  });
+
+  it("1b. Health check endpoint reports status and database field", async () => {
+    const res = await agent.get("/health");
+    // In test mode without a real DB the stub means mongoose readyState may not be 1,
+    // so we accept both 200 and 503 but always expect a JSON body with the shape we defined.
+    assert.ok([200, 503].includes(res.status));
+    assert.ok(["ok", "degraded"].includes(res.body.status));
+    assert.ok(typeof res.body.database === "string");
+    assert.equal(res.body.service, "madhav-medical-qr-backend");
   });
 
   it("2. Rejects unauthenticated access to QR management APIs", async () => {
@@ -279,4 +291,75 @@ describe("Dynamic QR Code Management System", () => {
     const logoutRes = await agent.post("/api/auth/logout");
     assert.equal(logoutRes.status, 200);
   });
+
+  // --- Regression tests ---
+
+  it("R1. Unknown QR slug returns 404 branded page (not found)", async () => {
+    const res = await request(app).get("/qr/does-not-exist-ever");
+    assert.equal(res.status, 404);
+    assert.match(res.text, /QR Code Not Found/);
+  });
+
+  it("R2. Malformed slug (invalid characters) returns 404", async () => {
+    const res = await request(app).get("/qr/../../etc/passwd");
+    assert.ok([404, 400].includes(res.status));
+  });
+
+  it("R3. URL validator rejects http:// destinations in production mode", async () => {
+    const savedEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("http://madhavmedical.in/page");
+    assert.equal(result.valid, false);
+    assert.match(result.error, /HTTPS/);
+    process.env.NODE_ENV = savedEnv;
+  });
+
+  it("R4. URL validator rejects javascript: protocol", async () => {
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("javascript:alert(1)");
+    assert.equal(result.valid, false);
+  });
+
+  it("R5. URL validator rejects URLs with embedded credentials", async () => {
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("https://user:pass@madhavmedical.in/page");
+    assert.equal(result.valid, false);
+    assert.match(result.error, /credentials/);
+  });
+
+  it("R6. URL validator accepts valid allowed-domain HTTPS URL", async () => {
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("https://madhavmedical.in/weekly-stock");
+    assert.equal(result.valid, true);
+    assert.equal(result.url, "https://madhavmedical.in/weekly-stock");
+  });
+
+  it("R7. URL validator accepts subdomain of allowed domain", async () => {
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("https://www.madhavmedical.in/contact");
+    assert.equal(result.valid, true);
+  });
+
+  it("R8. URL validator rejects empty string", async () => {
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("");
+    assert.equal(result.valid, false);
+  });
+
+  it("R9. URL validator rejects relative URL", async () => {
+    const { validateDestinationUrl } = await import("../src/utils/urlValidator.js");
+    const result = validateDestinationUrl("/weekly-stock");
+    assert.equal(result.valid, false);
+  });
+
+  it("R10. Wrong admin password returns 401", async () => {
+    const res = await request(app).post("/api/auth/login").send({
+      email: "admin@madhavmedical.in",
+      password: "WrongPassword!"
+    });
+    assert.equal(res.status, 401);
+    assert.equal(res.body.success, false);
+  });
 });
+

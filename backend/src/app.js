@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import morgan from "morgan";
+import mongoose from "mongoose";
 
 import authRoutes from "./routes/authRoutes.js";
 import qrRoutes from "./routes/qrRoutes.js";
@@ -50,10 +51,25 @@ export function createApp() {
   });
   app.use("/api", apiLimiter);
 
-  app.get("/health", (_req, res) => {
+  // Root route — confirms the backend is reachable (useful for Render health checks and manual verification)
+  app.get("/", (_req, res) => {
     res.status(200).json({
-      status: "ok",
+      success: true,
+      message: "Madhav Medical QR Backend is running",
+      status: "active"
+    });
+  });
+
+  // Health endpoint — includes database readiness without exposing credentials or internals
+  app.get("/health", (_req, res) => {
+    const dbState = mongoose.connection.readyState;
+    // 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
+    const dbReady = dbState === 1;
+    const statusCode = dbReady ? 200 : 503;
+    res.status(statusCode).json({
+      status: dbReady ? "ok" : "degraded",
       service: "madhav-medical-qr-backend",
+      database: dbReady ? "connected" : "unavailable",
       timestamp: new Date().toISOString()
     });
   });
