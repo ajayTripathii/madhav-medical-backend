@@ -29,7 +29,9 @@ export function createApp() {
         if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
           return callback(null, true);
         }
-        return callback(new Error("CORS policy: origin not allowed."));
+        // Return a clean 403 JSON instead of a thrown error (a thrown error here
+        // surfaces as a generic 500 to the client).
+        return callback(null, false);
       },
       credentials: true
     })
@@ -72,6 +74,31 @@ export function createApp() {
       database: dbReady ? "connected" : "unavailable",
       timestamp: new Date().toISOString()
     });
+  });
+
+  const blockedOrigin = (req) => {
+    const origin = req.headers.origin;
+    return Boolean(origin && allowedOrigins.length > 0 && !allowedOrigins.includes(origin));
+  };
+
+  const corsBlocker = (req, res, next) => {
+    if (blockedOrigin(req)) {
+      console.error("[CORS] Blocked origin:", req.headers.origin);
+      return res.status(403).json({ success: false, message: "Origin not allowed by CORS policy." });
+    }
+    return next();
+  };
+
+  // Blocked origins get a clean 403 before hitting routes, rate limiter or DB.
+  // Preflight OPTIONS requests are answered here directly.
+  app.use((req, res, next) => {
+    if (blockedOrigin(req)) return corsBlocker(req, res, () => {
+      // Allowed preflight: let the cors middleware handle it on the way back.
+      if (req.method === "OPTIONS") return res.sendStatus(200);
+      return next();
+    });
+    if (req.method === "OPTIONS") return res.sendStatus(200);
+    return next();
   });
 
   app.use("/qr", redirectRoutes);

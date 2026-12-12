@@ -363,3 +363,77 @@ describe("Dynamic QR Code Management System", () => {
   });
 });
 
+
+// --- Login flow regression tests ---
+
+describe("Admin login flow regressions", () => {
+  it("LR1. Successful login returns 200, token, admin payload and sets auth cookie", async () => {
+    const res = await request(app).post("/api/auth/login").send({
+      email: "admin@madhavmedical.in",
+      password: "AdminPass123!"
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.ok(res.body.token);
+    assert.equal(res.body.admin.email, "admin@madhavmedical.in");
+    assert.ok(res.headers["set-cookie"]?.some((c) => c.includes("madhav_admin_token")));
+  });
+
+  it("LR2. Invalid password returns 401 with generic message (no leak)", async () => {
+    const res = await request(app).post("/api/auth/login").send({
+      email: "admin@madhavmedical.in",
+      password: "definitely-not-the-password"
+    });
+    assert.equal(res.status, 401);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.message, "Invalid email or password.");
+  });
+
+  it("LR3. Missing admin account returns 401 (not 500)", async () => {
+    const res = await request(app).post("/api/auth/login").send({
+      email: "no-such-admin@madhavmedical.in",
+      password: "whatever-password"
+    });
+    assert.equal(res.status, 401);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.message, "Invalid email or password.");
+  });
+
+  it("LR4. Missing fields return 400", async () => {
+    const noEmail = await request(app).post("/api/auth/login").send({ password: "x" });
+    assert.equal(noEmail.status, 400);
+    const noPassword = await request(app).post("/api/auth/login").send({ email: "admin@madhavmedical.in" });
+    assert.equal(noPassword.status, 400);
+  });
+
+  it("LR5. Database failure during login returns clean 500 JSON, never crashes or leaks", async () => {
+    const originalFindOne = Admin.findOne;
+    Admin.findOne = () => ({
+      select() {
+        return Promise.reject(new Error("Simulated MongoDB outage"));
+      }
+    });
+    try {
+      const res = await request(app).post("/api/auth/login").send({
+        email: "admin@madhavmedical.in",
+        password: "AdminPass123!"
+      });
+      assert.equal(res.status, 500);
+      assert.equal(res.body.success, false);
+      assert.ok(res.body.message);
+      assert.ok(!JSON.stringify(res.body).includes("MongoDB"));
+    } finally {
+      Admin.findOne = originalFindOne;
+    }
+  });
+
+  it("LR6. Login response never echoes the password or the JWT secret", async () => {
+    const res = await request(app).post("/api/auth/login").send({
+      email: "admin@madhavmedical.in",
+      password: "AdminPass123!"
+    });
+    const body = JSON.stringify(res.body);
+    assert.ok(!body.includes("AdminPass123!"));
+    assert.ok(!body.includes(process.env.JWT_SECRET || "test_super_secret"));
+  });
+});

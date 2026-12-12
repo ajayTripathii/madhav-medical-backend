@@ -27,7 +27,7 @@ export const categories = [
 
 export const slides = [
   { tag: "Madhav Medical Store", title: "Genuine medicines. Trusted doctor care.", desc: "Licensed retail pharmacy providing authentic medicines, doctor-guided essentials, and caring support for your family.", cta: "Explore medicines", to: "/weekly-stock", image: "/images/doctor-team.jpg", alt: "Doctors and pharmacists at Madhav Medical Store", pill: "Licensed Pharmacy · DL-LKO-2026" },
-  { tag: "Personal Pharmacy Care", title: "Expert guidance for healthier tomorrows.", desc: "From daily vitamins to prescription dispensing, consult our registered pharmacists and medical team.", cta: "Meet our team", to: "/about", image: "/images/pharmacist-consultation.jpg", alt: "Pharmacist assisting a customer at Madhav Medical Store", pill: "Registered Pharmacists" },
+  { tag: "Personal Pharmacy Care", title: "Expert guidance for healthier tomorrows.", desc: "From daily vitamins to prescription dispensing, consult our registered pharmacists and medical team.", cta: "Meet our team", to: "/about", image: "/images/pharmacist-consultation.jpg", alt: "Pharmacist assisting a customer at Madhav Medical Store", pill: "Pharmacist-guided care" },
   { tag: "Here When You Need Us", title: "Your neighbourhood healthcare partner.", desc: "Clean, well-stocked pharmacy with transparent licensing and quick stock assistance over call or WhatsApp.", cta: "Contact our store", to: "/contact", image: "/images/pharmacy-store.jpg", alt: "Madhav Medical Store pharmacy interior", pill: "Open 7 Days a Week" }
 ];
 
